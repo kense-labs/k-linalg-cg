@@ -2,7 +2,7 @@ namespace linalg_cg;
 
 import std;
 import math;
-import .internal.core;
+import .internal.linalg_cg_core;
 
 struct CgResult {
     ok:       bool   = false,
@@ -35,15 +35,15 @@ fn iterate_cg(a: const f64[:], b: const f64[:], n: i64, max_iter: i64, tol: f64)
         r[i] = b[i];
         p[i] = b[i];
     }
-    var rs_old = core::dot(r[..], r[..], n);
+    var rs_old = linalg_cg_core::dot(r[..], r[..], n);
     if sqrt(rs_old) <= tol {
         out.ok = true;
         out.residual = sqrt(rs_old);
         return out;
     }
     for it in 1..(max_iter + 1) {
-        core::matvec(a, p[..], ap[..], n);
-        let pap = core::dot(p[..], ap[..], n);
+        linalg_cg_core::matvec(a, p[..], ap[..], n);
+        let pap = linalg_cg_core::dot(p[..], ap[..], n);
         if pap <= 1.0e-14 {
             return CgResult { ok: false, rc: 3, iters: it, .. };
         }
@@ -52,7 +52,7 @@ fn iterate_cg(a: const f64[:], b: const f64[:], n: i64, max_iter: i64, tol: f64)
             out.x[i] += alpha * p[i];
             r[i] -= alpha * ap[i];
         }
-        let rs_new = core::dot(r[..], r[..], n);
+        let rs_new = linalg_cg_core::dot(r[..], r[..], n);
         out.iters = it;
         out.residual = sqrt(rs_new);
         if out.residual <= tol {
