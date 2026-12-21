@@ -12,7 +12,7 @@ struct CgResult {
     x:        f64[6] = [0.0; 6],
 }
 
-fn cg_diagnostic(rc: i64) -> const u8[:] {
+inline fn cg_diagnostic(rc: i64) -> const u8[:] {
     if rc == 0 { return "ok"; }
     if rc == 1 { return "invalid solver parameters"; }
     if rc == 2 { return "input dimension mismatch"; }
@@ -20,13 +20,15 @@ fn cg_diagnostic(rc: i64) -> const u8[:] {
     return "maximum iterations exceeded";
 }
 
-fn iterate_cg(a: const f64[:], b: const f64[:], n: i64, max_iter: i64, tol: f64) -> CgResult {
+inline fn iterate_cg(a: const f64[:], b: const f64[:], n: i64, max_iter: i64, tol: f64) -> CgResult {
     if n < 1 || n > 6 || max_iter < 1 || tol <= 0.0 {
         return CgResult { ok: false, rc: 1, .. };
     }
     if a.len != n * n || b.len != n {
         return CgResult { ok: false, rc: 2, .. };
     }
+    var am: f64[64] = [0.0; 64];
+    for idx in 0..a.len { am[idx & 63] = a[idx]; }
     var out = CgResult { .. };
     var r:  f64[6] = [0.0; 6];
     var p:  f64[6] = [0.0; 6];
@@ -42,7 +44,7 @@ fn iterate_cg(a: const f64[:], b: const f64[:], n: i64, max_iter: i64, tol: f64)
         return out;
     }
     for it in 1..(max_iter + 1) {
-        linalg_cg_core::matvec(a, p[..], ap[..], n);
+        linalg_cg_core::matvec(am, p[..], ap[..], n);
         let pap = linalg_cg_core::dot(p[..], ap[..], n);
         if pap <= 1.0e-14 {
             return CgResult { ok: false, rc: 3, iters: it, .. };
